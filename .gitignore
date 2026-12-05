@@ -5,3 +5,8 @@ Thumbs.db
 .env
 .idea/
 .vscode/
+
+# Electron / electron-builder 产物
+release/
+dist/
+out/

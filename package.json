@@ -1,0 +1,75 @@
+{
+  "name": "md-editor-desktop",
+  "productName": "MD Editor",
+  "version": "1.0.0",
+  "description": "简约在线 Markdown 编辑器 —— 桌面版（Electron 封装，复用同一套静态前端；不影响线上与 PWA）",
+  "main": "electron/main.js",
+  "author": "roy1214-sin <roy1214-sin@users.noreply.github.com>",
+  "license": "MIT",
+  "homepage": "https://github.com/roy1214-sin/online-markdown-editor",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/roy1214-sin/online-markdown-editor.git"
+  },
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac",
+    "dist:linux": "electron-builder --linux"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.roy1214sin.mdeditor",
+    "productName": "MD Editor",
+    "copyright": "Copyright © 2026 roy1214-sin",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "index.html",
+      "app.js",
+      "style.css",
+      "sw.js",
+      "manifest.json",
+      "vendor/**/*",
+      "icons/**/*",
+      "electron/**/*"
+    ],
+    "fileAssociations": [
+      {
+        "ext": ["md", "markdown", "mdown", "mkd"],
+        "name": "Markdown Document",
+        "description": "Markdown Document",
+        "role": "Editor"
+      }
+    ],
+    "win": {
+      "target": ["nsis"],
+      "icon": "icons/icon-512.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "${productName}-Setup-${version}-${arch}.${ext}"
+    },
+    "mac": {
+      "target": ["dmg"],
+      "icon": "icons/icon-512.png",
+      "category": "public.app-category.productivity",
+      "identity": null,
+      "artifactName": "${productName}-${version}-${arch}.${ext}"
+    },
+    "linux": {
+      "target": ["AppImage", "deb"],
+      "icon": "icons/icon-512.png",
+      "category": "Utility",
+      "maintainer": "roy1214-sin <roy1214-sin@users.noreply.github.com>",
+      "artifactName": "${productName}-${version}-${arch}.${ext}"
+    }
+  }
+}
