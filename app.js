@@ -8,7 +8,16 @@
     content: 'mdedit:content',
     theme: 'mdedit:theme',
     view: 'mdedit:view',
-    mode: 'mdedit:mode'
+    mode: 'mdedit:mode',
+    logo: 'mdedit:logo',
+    brand: 'mdedit:brand',
+    title: 'mdedit:title'
+  };
+
+  const DEFAULT_BRAND = {
+    logo: '',
+    brand: 'MD 编辑器',
+    title: 'MD 编辑器 · 简约在线 Markdown'
   };
 
   const DEFAULT_DOC = [
@@ -220,6 +229,104 @@
     document.body.classList.toggle('mode-source', mode === 'source');
     try { localStorage.setItem(STORAGE.mode, mode); } catch (e) {}
   }
+  function isImageUrl(v) {
+    return /^(https?:\/\/|data:image\/|\/|\.\/)/i.test(v) || /\.(png|jpe?g|gif|svg|webp|ico|bmp)(\?.*)?$/i.test(v);
+  }
+
+  function applyBranding(cfg) {
+    const mark = $('.brand-mark');
+    const nameEl = $('.brand-name');
+    const logo = (cfg.logo || '').trim();
+    if (mark) {
+      mark.innerHTML = '';
+      mark.classList.remove('has-img');
+      if (!logo) {
+        mark.hidden = true;
+      } else {
+        mark.hidden = false;
+        if (isImageUrl(logo)) {
+          const img = document.createElement('img');
+          img.className = 'brand-img';
+          img.alt = '';
+          img.src = logo;
+          img.addEventListener('error', function () { mark.hidden = true; });
+          mark.appendChild(img);
+          mark.classList.add('has-img');
+        } else {
+          mark.textContent = logo;
+        }
+      }
+    }
+    if (nameEl) {
+      const text = cfg.brand != null ? String(cfg.brand).trim() : '';
+      nameEl.textContent = text;
+      nameEl.hidden = !text;
+    }
+    const title = (cfg.title || '').trim();
+    document.title = title || DEFAULT_BRAND.title;
+  }
+
+  function loadBranding() {
+    const cfg = { logo: DEFAULT_BRAND.logo, brand: DEFAULT_BRAND.brand, title: DEFAULT_BRAND.title };
+    try {
+      const l = localStorage.getItem(STORAGE.logo);
+      const b = localStorage.getItem(STORAGE.brand);
+      const t = localStorage.getItem(STORAGE.title);
+      if (l !== null) cfg.logo = l;
+      if (b !== null) cfg.brand = b;
+      if (t !== null) cfg.title = t;
+    } catch (e) {}
+    return cfg;
+  }
+
+  function saveBranding(cfg) {
+    try {
+      localStorage.setItem(STORAGE.logo, cfg.logo || '');
+      localStorage.setItem(STORAGE.brand, cfg.brand != null ? String(cfg.brand) : '');
+      localStorage.setItem(STORAGE.title, cfg.title || '');
+    } catch (e) {}
+  }
+
+  function initSettings() {
+    const overlay = $('#settingsOverlay');
+    const openBtn = $('#settingsBtn');
+    if (!overlay || !openBtn) return;
+    const closeBtn = $('#settingsClose');
+    const cfgLogo = $('#cfgLogo');
+    const cfgBrand = $('#cfgBrand');
+    const cfgTitle = $('#cfgTitle');
+    const saveBtn = $('#cfgSave');
+    const resetBtn = $('#cfgReset');
+
+    function fill() {
+      const cfg = loadBranding();
+      cfgLogo.value = cfg.logo || '';
+      cfgBrand.value = cfg.brand != null ? cfg.brand : '';
+      cfgTitle.value = cfg.title || '';
+    }
+    function openPanel() { fill(); overlay.hidden = false; setTimeout(function () { cfgLogo.focus(); }, 0); }
+    function closePanel() { overlay.hidden = true; }
+
+    openBtn.addEventListener('click', openPanel);
+    closeBtn.addEventListener('click', closePanel);
+    overlay.addEventListener('click', function (e) { if (e.target === overlay) closePanel(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !overlay.hidden) closePanel(); });
+
+    function commit(cfg) { applyBranding(cfg); saveBranding(cfg); }
+
+    saveBtn.addEventListener('click', function () {
+      commit({ logo: cfgLogo.value.trim(), brand: cfgBrand.value.trim(), title: cfgTitle.value.trim() });
+      closePanel();
+    });
+    resetBtn.addEventListener('click', function () {
+      const d = { logo: DEFAULT_BRAND.logo, brand: DEFAULT_BRAND.brand, title: DEFAULT_BRAND.title };
+      cfgLogo.value = d.logo;
+      cfgBrand.value = d.brand;
+      cfgTitle.value = d.title;
+      commit(d);
+    });
+  }
+
 
   function wrap(before, after, placeholder) {
     const s = source.selectionStart;
@@ -554,6 +661,31 @@
     }
   }
 
+  function loadExternalText(text, name) {
+    state.content = String(text == null ? '' : text);
+    if (state.mode === 'wysiwyg') wysiwyg.innerHTML = renderMarkdown(state.content);
+    else source.value = state.content;
+    updatePreview();
+    updateStats();
+    scheduleSave();
+    setStatus('\u5df2\u8f7d\u5165' + (name ? ' ' + name : ''), 'saved');
+    if (state.mode === 'wysiwyg') wysiwyg.focus(); else source.focus();
+  }
+
+  function initFileHandling() {
+    if (!('launchQueue' in window)) return;
+    if (typeof window.LaunchParams === 'undefined' || !('files' in window.LaunchParams.prototype)) return;
+    window.launchQueue.setConsumer(function (launchParams) {
+      if (!launchParams || !launchParams.files || !launchParams.files.length) return;
+      var fileHandle = launchParams.files[0];
+      fileHandle.getFile().then(function (file) {
+        return file.text();
+      }).then(function (text) {
+        loadExternalText(text, fileHandle.name);
+      }).catch(function () {});
+    });
+  }
+
   function init() {
     let saved = null;
     try { saved = localStorage.getItem(STORAGE.content); } catch (e) {}
@@ -563,6 +695,7 @@
     try { theme = localStorage.getItem(STORAGE.theme); } catch (e) {}
     if (!theme) theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     applyTheme(theme);
+    applyBranding(loadBranding());
 
     let view = 'split';
     let mode = 'source';
@@ -579,6 +712,8 @@
     setStatus('就绪', '');
     bindEvents();
     initPwa();
+    initSettings();
+    initFileHandling();
   }
 
   init();

@@ -11,6 +11,15 @@
   "background_color": "#ffffff",
   "theme_color": "#6366f1",
   "categories": ["productivity", "utilities"],
+  "file_handlers": [
+    {
+      "action": "./",
+      "accept": {
+        "text/markdown": [".md", ".markdown", ".mdown", ".mkd"],
+        "text/x-markdown": [".md", ".markdown"]
+      }
+    }
+  ],
   "icons": [
     {
       "src": "icons/icon-192.png",

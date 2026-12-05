@@ -1,10 +1,10 @@
-const CACHE_NAME = 'md-editor-v1';
+const CACHE_NAME = 'md-editor-v3';
 const APP_SHELL = [
   './',
   './index.html',
-  './style.css',
-  './app.js',
-  './manifest.json',
+  './style.css?v=2',
+  './app.js?v=3',
+  './manifest.json?v=3',
   './vendor/marked.umd.js',
   './vendor/turndown.js',
   './vendor/purify.min.js',
