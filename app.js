@@ -354,6 +354,20 @@
     source.setRangeText(out, ls, le, 'select');
   }
 
+  function sourceSetHeading(level) {
+    const s = source.selectionStart, e = source.selectionEnd, v = source.value;
+    const ls = v.lastIndexOf('\n', s - 1) + 1;
+    let le = v.indexOf('\n', e);
+    if (le === -1) le = v.length;
+    const lines = v.slice(ls, le).split('\n');
+    const out = lines.map(function (l) {
+      const stripped = l.replace(/^\s*#{1,6}\s+/, '');
+      if (level === 0) return stripped;
+      return '#'.repeat(level) + ' ' + stripped;
+    }).join('\n');
+    source.setRangeText(out, ls, le, 'select');
+  }
+
   function insertAtCursor(text) {
     const s = source.selectionStart;
     const e = source.selectionEnd;
@@ -363,8 +377,13 @@
   function sourceAction(action) {
     source.focus();
     switch (action) {
-      case 'h1': prefixLines('# '); break;
-      case 'h2': prefixLines('## '); break;
+      case 'h1': sourceSetHeading(1); break;
+      case 'h2': sourceSetHeading(2); break;
+      case 'h3': sourceSetHeading(3); break;
+      case 'h4': sourceSetHeading(4); break;
+      case 'h5': sourceSetHeading(5); break;
+      case 'h6': sourceSetHeading(6); break;
+      case 'p': sourceSetHeading(0); break;
       case 'bold': wrap('**', '**', '粗体文本'); break;
       case 'italic': wrap('*', '*', '斜体文本'); break;
       case 'strike': wrap('~~', '~~', '删除文本'); break;
@@ -405,6 +424,7 @@
       }
       case 'table': insertAtCursor('\n| 列 1 | 列 2 |\n| --- | --- |\n| 内容 | 内容 |\n'); break;
       case 'hr': insertAtCursor('\n\n---\n\n'); break;
+      case 'br': insertAtCursor('  \n'); break;
     }
     commitSource();
   }
@@ -415,6 +435,11 @@
     switch (action) {
       case 'h1': document.execCommand('formatBlock', false, '<h1>'); break;
       case 'h2': document.execCommand('formatBlock', false, '<h2>'); break;
+      case 'h3': document.execCommand('formatBlock', false, '<h3>'); break;
+      case 'h4': document.execCommand('formatBlock', false, '<h4>'); break;
+      case 'h5': document.execCommand('formatBlock', false, '<h5>'); break;
+      case 'h6': document.execCommand('formatBlock', false, '<h6>'); break;
+      case 'p': document.execCommand('formatBlock', false, '<p>'); break;
       case 'bold': document.execCommand('bold'); break;
       case 'italic': document.execCommand('italic'); break;
       case 'strike': document.execCommand('strikeThrough'); break;
@@ -449,6 +474,7 @@
         break;
       }
       case 'hr': document.execCommand('insertHorizontalRule'); break;
+      case 'br': document.execCommand('insertHTML', false, '<br>'); break;
     }
     syncFromWysiwyg();
   }
